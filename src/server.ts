@@ -1,6 +1,7 @@
 import { routeAgentRequest } from "agents";
 import { Hono } from "hono";
 import { BusinessMcp } from "./business-mcp";
+import { embeddedApp } from "./embedded-agent";
 import { llmsTxt, restApp } from "./rest";
 import { mapDomainError } from "./tools";
 import { wizardApp } from "./wizard";
@@ -9,6 +10,7 @@ const app = new Hono<{ Bindings: Env }>();
 app.get("/health", (c) => c.json({ ok: true }));
 app.route("/api", restApp);
 app.route("/api", wizardApp);
+app.route("/api", embeddedApp);
 app.get("/b/:slug/llms.txt", async (c) => {
   try {
     return c.text(await llmsTxt(c.env, c.req.param("slug"), new URL(c.req.url).origin));
