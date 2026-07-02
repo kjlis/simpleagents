@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "simple-agents",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/mcp/*", "/agents/*", "/b/*/llms.txt", "/health"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "BusinessAgent", "class_name": "BusinessAgent" },
+      { "name": "BusinessMcp", "class_name": "BusinessMcp" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["BusinessAgent", "BusinessMcp"] }
+  ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "simple-agents-db", "database_id": "placeholder-set-in-deploy-task" }
+  ],
+  "vars": {
+    "MODEL_EXTRACTION": "google/gemini-2.5-flash",
+    "MODEL_WIZARD": "google/gemini-2.5-flash",
+    "MODEL_AGENT": "anthropic/claude-sonnet-4.6"
+  },
+  "observability": { "enabled": true }
+}
