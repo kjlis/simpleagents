@@ -80,9 +80,14 @@ Three entry paths converging on one structured **business profile**
 - **PDF upload:** pricing list → LLM extracts service catalog → user confirms/edits.
 - **Chat:** 3–4 conversational questions → LLM compiles the catalog → user confirms.
 
-On confirm: provision the business — unique slug, plausible auto-generated
-availability for the next 7 days, business page at `/b/<slug>`. Demo businesses
-expire after 7 days. Cloudflare Turnstile gates creation.
+On confirm: provision the business — unique slug, business page at `/b/<slug>`,
+and a **prepopulated calendar**: slots generated from the provided business hours
+for the next 7 days, seeded with realistic sample bookings (~half-full, clustered
+around peak hours, a couple of fully-booked stretches). The wizard tells the user
+explicitly: *"We've added your business hours and some sample bookings so you can
+watch an agent hunt for a free slot."* This makes the demo honest — the agent must
+actually search, not grab the first slot. Demo businesses expire after 7 days.
+Cloudflare Turnstile gates creation.
 
 ### 3. Agent surface (the product, in miniature)
 
@@ -95,17 +100,29 @@ Per business, at stable URLs:
 - **"Connect your agent" panel:** copy-paste setup for Claude (custom connector),
   ChatGPT, and a downloadable skill/instruction file for Codex-style agents.
 
-### 4. Embedded agent
+### 4. Live calendar view
+
+The business page shows a week-view calendar (FullCalendar, MIT core — or an
+equivalent MIT-licensed component; do not hand-roll the grid) rendering business
+hours, seeded sample bookings, and free slots, fed live from the business DO over
+WebSocket. It doubles as the agent-activity visualization:
+
+- When the agent calls `check_availability`, the queried time range flashes as a
+  background highlight — the visitor watches the agent search.
+- When the agent calls `book_appointment`, the booking visibly lands on the
+  calendar in real time.
+
+### 5. Embedded agent
 
 Chat panel on the business page running our own agent, connected to that business's
 **real MCP tools** (same surface a BYO agent hits — honest proof, not a scripted bot).
 
 - Suggestion chips ("Book me a court tomorrow evening") to kick off.
 - Tool-call trace rendered visibly: *checking availability… booking… confirmed.*
-- Booking appears in the business's bookings list in real time.
+- Booking appears on the live calendar and in the bookings list in real time.
 - Token caps per session + rate limits control cost.
 
-### 5. FOMO dashboard
+### 6. FOMO dashboard
 
 Business page shows "Your business has been queried by agents N times." Every
 MCP/API hit increments the counter. Retention hook + evidence engine for the
@@ -118,7 +135,14 @@ positioning.
 - **Static assets:** landing page, wizard UI, business page UI.
 - **Durable Object per business** (Agents SDK `McpAgent` pattern): holds profile,
   availability, bookings, query counts. MCP sessions route to it natively;
-  real-time booking updates via WebSocket come free.
+  real-time calendar/booking updates via WebSocket come free.
+- **Slot engine built in-house** (~100 lines of pure TypeScript in the business DO):
+  business hours per weekday → slot grid at service-duration intervals → subtract
+  booked slots. No OSS booking system dependency — evaluated cal.diy (full Cal.com
+  fork: Postgres + Node monolith, user/event-type tenancy model) and rejected it
+  for the MVP as operationally heavy and mismatched with ephemeral per-visitor
+  businesses. It remains a candidate scheduling backend post-validation, and its
+  API shape (`GET /v2/slots`, `POST /v2/bookings`) maps cleanly onto our MCP tools.
 - **D1:** waitlist emails, business slug index, funnel metrics.
 - **LLM access via OpenRouter** (OpenAI-compatible API) for all model calls —
   PDF extraction, chat wizard, embedded agent. Model IDs are per-feature
@@ -139,7 +163,8 @@ isolation is the natural shape of this workload.
 
 ## Testing
 
-- Unit tests for booking logic and MCP tool handlers (Vitest + Workers pool).
+- Unit tests for the slot engine (business hours → free slots, booking conflicts,
+  sample-booking seeding) and MCP tool handlers (Vitest + Workers pool).
 - Manual end-to-end run of the full funnel, including a real BYO connection
   from Claude.
 
