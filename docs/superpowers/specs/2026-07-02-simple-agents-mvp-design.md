@@ -26,9 +26,9 @@ The claim is backed two ways:
 2. The demo itself: the visitor watches a real agent query and book their own
    business through the same endpoints any agent would use.
 
-Target: horizontal (all appointment-based SMBs), with vertical-flavored demo
-templates (tennis club, barber, restaurant). English only. Localization and vertical
-narrowing come after validation.
+Target: horizontal (all appointment-based SMBs), with a broad grid of
+vertical-flavored demo templates covering the major professions (see Demo wizard).
+English only. Localization and vertical narrowing come after validation.
 
 ## Validation criteria (decided before launch)
 
@@ -76,7 +76,14 @@ Static site served from Cloudflare Workers static assets.
 Three entry paths converging on one structured **business profile**
 (name, description, services with duration/price, opening hours):
 
-- **Templates:** one-click samples (tennis club, barber, restaurant).
+- **Templates:** one-click sample businesses covering the major appointment-based
+  professions — the template grid itself is marketing ("is *your* profession
+  here?"). Initial set of 12: tennis/padel club, barber, hair & beauty salon,
+  restaurant, massage/spa, physiotherapist, dentist, personal trainer,
+  yoga/pilates studio, car mechanic, plumber/electrician (home services with
+  time-window visits), pet groomer. Each template ships a realistic name,
+  description, service catalog with durations/prices, and business hours; adding
+  a template is data-only (one JSON/TS entry, no code changes).
 - **PDF upload:** pricing list → LLM extracts service catalog → user confirms/edits.
 - **Chat:** 3–4 conversational questions → LLM compiles the catalog → user confirms.
 
