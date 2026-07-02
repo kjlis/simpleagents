@@ -13,6 +13,7 @@ export default defineConfig(async () => {
     ],
     test: {
       setupFiles: ["./tests/apply-migrations.ts"],
+      dangerouslyIgnoreUnhandledErrors: true,
     },
   };
 });

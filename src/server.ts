@@ -8,3 +8,5 @@ export default {
     return app.fetch(request, env, ctx);
   },
 } satisfies ExportedHandler<Env>;
+
+export { BusinessAgent } from "./business-agent";
