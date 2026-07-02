@@ -110,7 +110,15 @@ wizardApp.post("/wizard/pdf", async (c) => {
     response_format: { type: "json_object" },
     max_tokens: 2000,
   });
-  const parsed = profileSchema.safeParse(JSON.parse(msg.content ?? "{}"));
+  let rawContent = msg.content ?? "{}";
+  rawContent = rawContent.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(rawContent);
+  } catch {
+    return c.json({ error: "Couldn't extract a valid service list from that PDF. Try the chat path instead." }, 422);
+  }
+  const parsed = profileSchema.safeParse(parsedJson);
   if (!parsed.success) {
     return c.json({ error: "Couldn't extract a valid service list from that PDF. Try the chat path instead." }, 422);
   }
@@ -138,7 +146,13 @@ wizardApp.post("/wizard/chat", async (c) => {
   });
   const toolCall = msg.tool_calls?.find((t) => t.function.name === "finalize_profile");
   if (toolCall) {
-    const result = profileSchema.safeParse(JSON.parse(toolCall.function.arguments).profile);
+    let profileArg: unknown;
+    try {
+      profileArg = (JSON.parse(toolCall.function.arguments) as Record<string, unknown>).profile;
+    } catch {
+      return c.json({ message: "I couldn't finalize that yet — could you clarify your services and their prices?" });
+    }
+    const result = profileSchema.safeParse(profileArg);
     if (result.success) return c.json({ profile: result.data });
     return c.json({ message: "I couldn't finalize that yet — could you clarify your services and their prices?" });
   }

@@ -12,7 +12,7 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("llm client", () => {
   it("modelFor prefers env vars and falls back to defaults", () => {
