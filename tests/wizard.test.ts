@@ -1,5 +1,5 @@
 import { env, SELF } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { profileSchema } from "../src/profile-schema";
 import { TEMPLATES } from "../src/templates";
 
@@ -54,5 +54,65 @@ describe("wizard endpoints", () => {
       body: JSON.stringify({ profile: { name: "x" } }),
     });
     expect(bad.status).toBe(422);
+  });
+});
+
+describe("wizard pdf + chat", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", () => {
+      throw new Error("unmocked fetch in wizard.test.ts — stub fetch in your test");
+    });
+  });
+
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("POST /api/wizard/chat returns a follow-up question when model replies with text", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() =>
+      Promise.resolve(new Response(
+        JSON.stringify({ choices: [{ message: { role: "assistant", content: "What services do you offer?" } }] }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )),
+    ));
+    const res = await SELF.fetch("https://example.com/api/wizard/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: "I run a nail studio" }] }),
+    });
+    expect(res.status).toBe(200);
+    expect((await res.json() as any).message).toContain("services");
+  });
+
+  it("POST /api/wizard/chat returns a profile when model calls finalize_profile", async () => {
+    const profile = TEMPLATES[2].profile;
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => {
+      const p = TEMPLATES[2].profile;
+      return Promise.resolve(new Response(
+        JSON.stringify({ choices: [{ message: { role: "assistant", content: null, tool_calls: [
+          { id: "t1", type: "function", function: { name: "finalize_profile", arguments: JSON.stringify({ profile: p }) } },
+        ] } }] }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ));
+    }));
+    const res = await SELF.fetch("https://example.com/api/wizard/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: "done, that is everything" }] }),
+    });
+    const body = await res.json() as any;
+    expect(body.profile.name).toBe(profile.name);
+  });
+
+  it("POST /api/wizard/chat rejects over-long conversations", async () => {
+    const messages = Array.from({ length: 20 }, () => ({ role: "user" as const, content: "hi" }));
+    const res = await SELF.fetch("https://example.com/api/wizard/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages }),
+    });
+    expect(res.status).toBe(422);
+  });
+
+  it("POST /api/wizard/pdf rejects a non-pdf upload", async () => {
+    const form = new FormData();
+    form.set("file", new File(["not a pdf"], "menu.txt", { type: "text/plain" }));
+    const res = await SELF.fetch("https://example.com/api/wizard/pdf", { method: "POST", body: form });
+    expect(res.status).toBe(422);
   });
 });

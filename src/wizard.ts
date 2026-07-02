@@ -1,5 +1,8 @@
 import { getAgentByName } from "agents";
 import { Hono } from "hono";
+import { z } from "zod";
+import { extractText, getDocumentProxy } from "unpdf";
+import { chatCompletion } from "./llm";
 import { profileSchema } from "./profile-schema";
 import { templateById } from "./templates";
 import type { BusinessProfile } from "./types";
@@ -74,4 +77,70 @@ wizardApp.post("/wizard/provision", async (c) => {
   if (!parsed.success) return c.json({ error: "Invalid profile", details: parsed.error.flatten() }, 422);
   const slug = await provisionBusiness(c.env, parsed.data, null);
   return c.json({ slug }, 201);
+});
+
+const PROFILE_JSON_SPEC = `Return a JSON object with exactly this shape:
+{
+  "name": string, "description": string (1-2 sentences),
+  "services": [{ "id": kebab-case string, "name": string, "durationMinutes": integer (multiple of 5, 15-480), "price": string like "$25" }],
+  "hours": { "mon"|"tue"|"wed"|"thu"|"fri"|"sat"|"sun": null or {"open":"HH:MM","close":"HH:MM"} } (all 7 keys required)
+}
+If the source doesn't specify hours, use sensible defaults for the business type. If durations are missing, estimate typical durations.`;
+
+wizardApp.post("/wizard/pdf", async (c) => {
+  const form = await c.req.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!(file instanceof File) || file.size > 5 * 1024 * 1024) {
+    return c.json({ error: "Please upload a PDF up to 5 MB." }, 422);
+  }
+  let text: string;
+  try {
+    const pdf = await getDocumentProxy(new Uint8Array(await file.arrayBuffer()));
+    const extracted = await extractText(pdf, { mergePages: true });
+    text = extracted.text.slice(0, 20_000);
+    if (text.trim().length < 30) throw new Error("empty");
+  } catch {
+    return c.json({ error: "Couldn't read that PDF. Try the chat instead — describe your business in a sentence." }, 422);
+  }
+  const msg = await chatCompletion(c.env, "extraction", {
+    messages: [
+      { role: "system", content: `You turn a business's pricing document into a structured profile. ${PROFILE_JSON_SPEC}` },
+      { role: "user", content: `Document text:\n\n${text}` },
+    ],
+    response_format: { type: "json_object" },
+    max_tokens: 2000,
+  });
+  const parsed = profileSchema.safeParse(JSON.parse(msg.content ?? "{}"));
+  if (!parsed.success) {
+    return c.json({ error: "Couldn't extract a valid service list from that PDF. Try the chat path instead." }, 422);
+  }
+  return c.json({ profile: parsed.data });
+});
+
+const chatBody = z.object({
+  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(2000) })).min(1).max(16),
+});
+
+wizardApp.post("/wizard/chat", async (c) => {
+  const parsed = chatBody.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) return c.json({ error: "Invalid request" }, 422);
+  const msg = await chatCompletion(c.env, "wizard", {
+    messages: [
+      { role: "system", content: `You help a small business owner describe their business so it can accept bookings from AI agents. Ask ONE short question at a time (services offered, prices, typical durations, opening hours). After at most 4 questions, or as soon as you have enough, call finalize_profile. ${PROFILE_JSON_SPEC}` },
+      ...parsed.data.messages,
+    ],
+    tools: [{ type: "function", function: {
+      name: "finalize_profile",
+      description: "Emit the completed business profile.",
+      parameters: { type: "object", properties: { profile: { type: "object" } }, required: ["profile"] },
+    } }],
+    max_tokens: 1200,
+  });
+  const toolCall = msg.tool_calls?.find((t) => t.function.name === "finalize_profile");
+  if (toolCall) {
+    const result = profileSchema.safeParse(JSON.parse(toolCall.function.arguments).profile);
+    if (result.success) return c.json({ profile: result.data });
+    return c.json({ message: "I couldn't finalize that yet — could you clarify your services and their prices?" });
+  }
+  return c.json({ message: msg.content ?? "Could you tell me more?" });
 });
