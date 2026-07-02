@@ -19,6 +19,10 @@ export class BusinessAgent extends Agent<Env, BusinessState | null> {
       expiresAt: `${addDays(today, 7)}T00:00`,
     };
     this.setState(state);
+    // Cancel any existing expire schedules so re-provisioning the same slug
+    // doesn't stack alarms and trigger a premature expiry.
+    const existing = await this.listSchedules();
+    for (const s of existing) await this.cancelSchedule(s.id);
     await this.schedule(7 * 24 * 60 * 60, "expire");
     return state;
   }

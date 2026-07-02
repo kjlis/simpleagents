@@ -1,5 +1,5 @@
 // tests/business-agent.test.ts
-import { env } from "cloudflare:test";
+import { env, runInDurableObject } from "cloudflare:test";
 import { getAgentByName } from "agents";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TEMPLATES } from "../src/templates";
@@ -65,5 +65,20 @@ describe("BusinessAgent", () => {
     await stub.provision(profile);
     await stub.expire();
     await expect(stub.getInfo("external")).rejects.toThrow("BUSINESS_NOT_FOUND");
+  });
+
+  it("re-provisioning the same slug leaves exactly one pending expire schedule", async () => {
+    const stub = await getAgentByName(env.BusinessAgent, slug);
+    await stub.provision(profile);
+    await stub.provision(profile);
+    // Use runInDurableObject to read listSchedules() directly from the live DO
+    // instance — this is the most direct assertion the harness allows, since
+    // listSchedules() is not guaranteed to be exposed as a plain RPC method
+    // through the typed stub.
+    const schedules = await runInDurableObject(stub, (instance) =>
+      (instance as import("../src/business-agent").BusinessAgent).listSchedules(),
+    );
+    expect(schedules).toHaveLength(1);
+    expect(schedules[0].callback).toBe("expire");
   });
 });
