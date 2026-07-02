@@ -78,9 +78,14 @@ export function seedBookings(
     let guard = 0;
     while (booked() / openMins < 0.5 && guard++ < 40) {
       const service = pick(profile.services);
-      const slots = freeSlotsForDay(profile, bookings, service.id, day, nowIso);
-      if (slots.length === 0) break;
-      add(service.id, pick(slots).start);
+      let slots = freeSlotsForDay(profile, bookings, service.id, day, nowIso);
+      let chosen = service;
+      if (slots.length === 0) {
+        chosen = shortest;
+        slots = freeSlotsForDay(profile, bookings, chosen.id, day, nowIso);
+        if (slots.length === 0) break;
+      }
+      add(chosen.id, pick(slots).start);
     }
   }
 

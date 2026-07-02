@@ -66,4 +66,44 @@ describe("seedBookings", () => {
       .filter((s) => s.start >= `${FROM}T15:00` && s.end <= `${FROM}T18:00`);
     expect(free).toHaveLength(0);
   });
+
+  it("reaches ≥30% occupancy on every open day with mixed-duration services (30 and 120 min)", () => {
+    const mixedProfile: BusinessProfile = {
+      name: "Mixed Salon",
+      description: "test",
+      services: [
+        { id: "quick", name: "Quick cut", durationMinutes: 30, price: "$20" },
+        { id: "long", name: "Full treatment", durationMinutes: 120, price: "$80" },
+      ],
+      hours: {
+        mon: { open: "09:00", close: "18:00" },
+        tue: { open: "09:00", close: "18:00" },
+        wed: { open: "09:00", close: "18:00" },
+        thu: { open: "09:00", close: "18:00" },
+        fri: { open: "09:00", close: "18:00" },
+        sat: null,
+        sun: null,
+      },
+    };
+    const bookings = seedBookings(mixedProfile, "mixed-salon-test1", FROM, 5, NOW);
+    // check each of the 5 open weekdays
+    for (let i = 0; i < 5; i++) {
+      const day = addDays(FROM, i);
+      const hours = mixedProfile.hours[weekdayOf(day)]!;
+      const openMins = (Number(hours.close.slice(0, 2)) * 60 + Number(hours.close.slice(3))) -
+                       (Number(hours.open.slice(0, 2)) * 60 + Number(hours.open.slice(3)));
+      const mins = bookings
+        .filter((b) => b.start.startsWith(day))
+        .reduce((acc, b) => acc + (new Date(`${b.end}:00Z`).getTime() - new Date(`${b.start}:00Z`).getTime()) / 60000, 0);
+      expect(mins / openMins).toBeGreaterThanOrEqual(0.3);
+      // no overlaps
+      const dayBookings = bookings.filter((b) => b.start.startsWith(day));
+      for (const b of dayBookings) {
+        for (const other of dayBookings) {
+          if (other.id === b.id) continue;
+          expect(overlaps(b.start, b.end, other.start, other.end)).toBe(false);
+        }
+      }
+    }
+  });
 });
