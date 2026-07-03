@@ -115,6 +115,7 @@ interface TypingAnimationProps extends Omit<MotionProps, "children"> {
   delay?: number;
   as?: MotionElementType;
   startOnView?: boolean;
+  caret?: boolean;
 }
 
 export const TypingAnimation = ({
@@ -124,6 +125,7 @@ export const TypingAnimation = ({
   delay = 0,
   as: Component = "span",
   startOnView = true,
+  caret = false,
   ...props
 }: TypingAnimationProps) => {
   if (typeof children !== "string") {
@@ -136,6 +138,7 @@ export const TypingAnimation = ({
 
   const [displayedText, setDisplayedText] = useState<string>("");
   const [started, setStarted] = useState(false);
+  const [done, setDone] = useState(false);
   const elementRef = useRef<HTMLElement | null>(null);
   const isInView = useInView(elementRef as React.RefObject<Element>, {
     amount: 0.3,
@@ -197,6 +200,7 @@ export const TypingAnimation = ({
           if (typingEffect !== null) {
             clearInterval(typingEffect);
           }
+          setDone(true);
           const completeItem = sequenceCompleteItemRef.current;
           const currentItemIndex = sequenceItemIndexRef.current;
           if (completeItem && currentItemIndex !== null) {
@@ -220,6 +224,14 @@ export const TypingAnimation = ({
       {...props}
     >
       {displayedText}
+      {caret && started && !done && (
+        <span
+          aria-hidden="true"
+          className="ml-px inline-block animate-pulse text-zinc-400"
+        >
+          ▍
+        </span>
+      )}
     </MotionComponent>
   );
 };
@@ -229,6 +241,10 @@ interface TerminalProps {
   className?: string;
   sequence?: boolean;
   startOnView?: boolean;
+  title?: string;
+  action?: React.ReactNode;
+  tabs?: React.ReactNode;
+  ariaLabel?: string;
 }
 
 export const Terminal = ({
@@ -236,6 +252,10 @@ export const Terminal = ({
   className,
   sequence = true,
   startOnView = true,
+  title = "agent — booking via MCP",
+  action,
+  tabs,
+  ariaLabel,
 }: TerminalProps) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const isInView = useInView(containerRef as React.RefObject<Element>, {
@@ -272,8 +292,9 @@ export const Terminal = ({
   const content = (
     <div
       ref={containerRef}
+      aria-label={ariaLabel}
       className={cn(
-        "z-0 h-full w-full min-w-0 max-w-lg rounded-[10px] border border-[var(--line)] bg-white",
+        "z-0 h-full w-full min-w-0 max-w-lg overflow-hidden rounded-[10px] border border-[var(--line)] bg-white ring-1 ring-zinc-950/5 shadow-[0_8px_30px_rgb(0,0,0,0.04)]",
         className,
       )}
     >
@@ -282,13 +303,15 @@ export const Terminal = ({
           <div className="h-2.5 w-2.5 rounded-full bg-zinc-300"></div>
           <div className="h-2.5 w-2.5 rounded-full bg-zinc-300"></div>
           <div className="h-2.5 w-2.5 rounded-full bg-zinc-300"></div>
-          <span className="ml-2 font-mono text-xs text-zinc-500">
-            agent — booking via MCP
-          </span>
+          <span className="ml-2 font-mono text-xs text-zinc-500">{title}</span>
+          {action && <div className="ml-auto">{action}</div>}
         </div>
+        {tabs}
       </div>
-      <pre className="overflow-x-auto p-4">
-        <code className="grid gap-y-1 font-mono">{wrappedChildren}</code>
+      <pre className="overflow-hidden whitespace-pre-wrap break-words p-4">
+        <code className="grid gap-y-1 font-mono [overflow-wrap:anywhere]">
+          {wrappedChildren}
+        </code>
       </pre>
     </div>
   );

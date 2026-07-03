@@ -59,13 +59,20 @@ export default function AgentChat({ slug, services }: { slug: string; services: 
   const limitReached = sentCount.current >= 6;
 
   return (
-    <div className={cn(cardClass, "p-4")}>
+    <div className={cn(cardClass, "overflow-hidden")}>
+      <div className="flex items-center gap-x-2 border-b border-[var(--line)] bg-zinc-100 px-4 py-3">
+        <div className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
+        <div className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
+        <div className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
+        <span className="ml-2 font-mono text-xs text-zinc-500">agent — live</span>
+      </div>
+      <div className="p-4">
       <h2 className="flex items-center gap-1.5 font-medium text-zinc-900">
         <span className="text-emerald-600" aria-hidden="true">▪</span>
         Watch an agent book this business
       </h2>
       <p className="mt-1 text-xs text-zinc-500">A live AI assistant using this business's real MCP tools.</p>
-      <div className="mt-3 max-h-80 space-y-2 overflow-y-auto text-sm">
+      <div className="mt-3 max-h-80 space-y-2 overflow-y-auto text-sm" aria-live="polite">
         {entries.map((e, i) => {
           if (e.kind === "user") return <p key={i} className="text-right"><span className="inline-block rounded-[10px] bg-zinc-950 px-3 py-1.5 text-white">{e.text}</span></p>;
           if (e.kind === "assistant") return <p key={i}><span className="inline-block rounded-[10px] bg-zinc-100 px-3 py-1.5 text-zinc-900">{e.text}</span></p>;
@@ -81,7 +88,7 @@ export default function AgentChat({ slug, services }: { slug: string; services: 
         <div className="mt-3 flex flex-wrap gap-2">
           {services.slice(0, 3).map((s) => (
             <button key={s.id} onClick={() => void send(`Book me a ${s.name.toLowerCase()} tomorrow`)}
-                    className={cn("rounded-full border border-[var(--line)] px-3 py-1 font-mono text-xs text-zinc-600 transition-colors hover:border-zinc-400", focusRing)}>
+                    className={cn("cursor-pointer rounded-full border border-[var(--line)] px-3 py-1 font-mono text-xs text-zinc-600 transition-colors hover:border-zinc-400", focusRing)}>
               Book me a {s.name.toLowerCase()} tomorrow
             </button>
           ))}
@@ -96,6 +103,7 @@ export default function AgentChat({ slug, services }: { slug: string; services: 
           <button disabled={busy} className={cn(inkButton, "px-4 py-2 text-sm")}>Send</button>
         </form>
       )}
+      </div>
     </div>
   );
 }

@@ -8,12 +8,15 @@ import ConnectPanel from "../components/ConnectPanel";
 import Nav from "../components/Nav";
 import { cn } from "../lib/cn";
 import { cardClass } from "../components/ui";
+import { usePrefersReducedMotion } from "../lib/useReducedMotion";
 
 export default function Business() {
   const { slug } = useParams<{ slug: string }>();
   const [state, setState] = useState<BusinessState | null>(null);
   const [activity, setActivity] = useState<AgentActivityEvent | null>(null);
+  const [bookPulse, setBookPulse] = useState(0);
   const activityTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const reduced = usePrefersReducedMotion();
 
   useEffect(() => () => clearTimeout(activityTimer.current), []);
 
@@ -26,6 +29,7 @@ export default function Business() {
         const evt = JSON.parse(msg.data as string) as AgentActivityEvent;
         if (evt.type === "agent_activity") {
           setActivity(evt);
+          if (evt.tool === "book_appointment") setBookPulse((p) => p + 1);
           clearTimeout(activityTimer.current);
           activityTimer.current = setTimeout(() => setActivity(null), 2500);
         }
@@ -35,10 +39,18 @@ export default function Business() {
 
   if (!state) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-white text-zinc-500">
-        <div className="text-center">
+      <main className="min-h-screen bg-white text-zinc-950">
+        <Nav />
+        <div className="mx-auto max-w-6xl px-6 py-8" aria-hidden="true">
+          <div className="h-9 w-64 animate-pulse rounded-[10px] bg-zinc-100" />
+          <div className="mt-6 grid gap-6 lg:grid-cols-3">
+            <div className="h-96 animate-pulse rounded-[10px] bg-zinc-100 lg:col-span-2" />
+            <div className="h-96 animate-pulse rounded-[10px] bg-zinc-100" />
+          </div>
+        </div>
+        <div className="mx-auto max-w-6xl px-6 pb-8 text-center text-sm text-zinc-500">
           <p>Loading business… (if this hangs, the demo may have expired)</p>
-          <Link to="/demo" className="mt-4 inline-block font-medium text-zinc-950 underline underline-offset-4 hover:text-zinc-700">Create a new one →</Link>
+          <Link to="/demo" className="mt-2 inline-block font-medium text-zinc-950 underline underline-offset-4 hover:text-zinc-700">Create a new one →</Link>
         </div>
       </main>
     );
@@ -55,7 +67,11 @@ export default function Business() {
             <h1 className="text-3xl font-semibold tracking-[-0.03em]">{state.profile.name}</h1>
             <p className="mt-1 text-zinc-600">{state.profile.description}</p>
           </div>
-          <div className={cn(cardClass, "px-4 py-2 text-right")}>
+          <div
+            key={reduced ? undefined : bookPulse}
+            style={reduced || bookPulse === 0 ? undefined : { animation: "bump 300ms ease" }}
+            className={cn(cardClass, "px-4 py-2 text-right")}
+          >
             <p className="font-mono text-2xl font-semibold text-emerald-600">{state.queryCount}</p>
             <p className="text-xs text-zinc-500">agent queries so far</p>
           </div>

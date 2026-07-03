@@ -8,8 +8,9 @@ function Copyable({ label, value }: { label: string; value: string }) {
     <div className="flex items-center gap-2">
       <span className="w-24 shrink-0 text-xs text-zinc-500">{label}</span>
       <code className="flex-1 overflow-x-auto rounded-[6px] bg-zinc-50 px-2 py-1 font-mono text-xs text-zinc-800">{value}</code>
-      <button onClick={() => { void navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-              className={cn("text-xs transition-colors", copied ? "text-emerald-600" : "text-zinc-400 hover:text-zinc-900", focusRing)}>{copied ? "✓" : "copy"}</button>
+      <button aria-label={copied ? `${label} copied` : `Copy ${label}`}
+              onClick={() => { void navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+              className={cn("cursor-pointer text-xs transition-colors", copied ? "text-emerald-600" : "text-zinc-400 hover:text-zinc-900", focusRing)}>{copied ? "✓" : "copy"}</button>
     </div>
   );
 }
@@ -55,7 +56,7 @@ All times are business-local, format YYYY-MM-DDTHH:MM. Demo business — expires
         {(["claude", "chatgpt", "any"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)}
                   className={cn(
-                    "-mb-px border-b-2 px-1 pb-2 text-sm transition-colors",
+                    "-mb-px cursor-pointer border-b-2 px-1 pb-2 text-sm transition-colors",
                     tab === t ? "border-zinc-950 text-zinc-950 font-medium" : "border-transparent text-zinc-500 hover:text-zinc-800",
                     focusRing,
                   )}>
