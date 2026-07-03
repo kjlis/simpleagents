@@ -145,3 +145,4 @@ vite.config.ts.timestamp-*
 .dev.vars
 dist/
 worker-configuration.d.ts
+.wrangler/
