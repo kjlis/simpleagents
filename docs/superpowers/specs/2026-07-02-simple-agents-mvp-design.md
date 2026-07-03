@@ -129,7 +129,25 @@ Chat panel on the business page running our own agent, connected to that busines
 - Booking appears on the live calendar and in the bookings list in real time.
 - Token caps per session + rate limits control cost.
 
-### 6. FOMO dashboard
+### 6. Platform discovery layer (added 2026-07-03)
+
+The platform itself is agent-readable, so an agent can discover businesses
+without being handed a slug:
+
+- **Root `GET /llms.txt`:** what Simple Agents is, how to search businesses,
+  how each business exposes MCP/REST, time-format conventions.
+- **REST:** `GET /api/businesses?q=<query>&limit=<n>` → active (non-expired)
+  businesses from D1: slug, name, profession, created date, and endpoint URLs
+  (per-business MCP, REST base, llms.txt, page).
+- **Platform MCP at `POST /mcp`** (no slug): tools `search_businesses(query?,
+  profession?, limit?)`, `get_business(slug)` (profile + endpoints + usage
+  instructions), `list_professions()` (template categories with counts).
+  Routing: exact `/mcp` → platform server; `/mcp/<slug>` → business server.
+
+Discovery flow for agents: platform MCP or /api/businesses → pick a business →
+connect to its per-business endpoints → book.
+
+### 7. FOMO dashboard
 
 Business page shows "Your business has been queried by agents N times." Every
 MCP/API hit increments the counter. Retention hook + evidence engine for the
@@ -166,7 +184,12 @@ isolation is the natural shape of this workload.
 - PDF extraction failure → fall back to chat path with a friendly message.
 - Agent/tool errors → graceful retry message in the chat panel.
 - Expired business → "this demo expired — create a new one" page.
-- Rate limits per IP and per business; Turnstile on business creation.
+- Rate limits per IP and per business; Turnstile on business creation
+  (enabled 2026-07-03: widget bound to simpleagents.io, site key delivered to
+  the UI via GET /api/config; deep-link template flow shows a confirm step
+  with the widget instead of auto-provisioning when Turnstile is active).
+- Production host: simpleagents.io (custom domain on the Worker); workers.dev
+  remains reachable but business creation there fails Turnstile by design.
 
 ## Testing
 
