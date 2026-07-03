@@ -8,7 +8,17 @@ export default defineConfig(async () => {
     plugins: [
       cloudflareTest({
         wrangler: { configPath: "./wrangler.jsonc" },
-        miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+        miniflare: {
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+            // vitest-pool-workers loads .dev.vars, which may hold real
+            // Turnstile credentials for local dev. Force them off in tests
+            // so behavior never depends on developer machine state and
+            // tests never hit the live siteverify endpoint.
+            TURNSTILE_SECRET: "",
+            TURNSTILE_SITE_KEY: "",
+          },
+        },
       }),
     ],
     test: {

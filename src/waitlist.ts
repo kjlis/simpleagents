@@ -18,3 +18,7 @@ waitlistApp.get("/stats", async (c) => {
   const businesses = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM businesses").first<{ n: number }>();
   return c.json({ agentQueries: queries?.n ?? 0, businessesCreated: businesses?.n ?? 0 });
 });
+
+waitlistApp.get("/config", (c) => {
+  return c.json({ turnstileSiteKey: c.env.TURNSTILE_SITE_KEY || null });
+});

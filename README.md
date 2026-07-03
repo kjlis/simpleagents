@@ -130,17 +130,16 @@ wrangler d1 migrations apply simple-agents-db --remote
 # 4. Set the OpenRouter secret
 wrangler secret put OPENROUTER_API_KEY
 
-# 5. Build and deploy
+# 5. Set the Turnstile secret (see below)
+wrangler secret put TURNSTILE_SECRET
+
+# 6. Build and deploy
 npm run deploy
 ```
 
-**Optional Cloudflare Turnstile** (bot protection on business creation):
+**Cloudflare Turnstile is active in production.** The site key is public config committed in `wrangler.jsonc` (`vars.TURNSTILE_SITE_KEY`); the frontend fetches it from `GET /api/config` at runtime so the wizard UI never hardcodes it. The matching `TURNSTILE_SECRET` is a real secret and must be set with `wrangler secret put TURNSTILE_SECRET` — it is never committed. `POST /api/wizard/template` and `POST /api/wizard/provision` verify the submitted token server-side; when `TURNSTILE_SECRET` is unset (local dev, tests), verification is skipped and the wizard UI hides the widget entirely.
 
-```bash
-wrangler secret put TURNSTILE_SECRET
-```
-
-Then add your `TURNSTILE_SITE_KEY` value to `ui/src/pages/Wizard.tsx` where indicated. When neither secret is set, Turnstile verification is skipped so local dev works without a site key.
+The Turnstile widget is domain-bound to `simpleagents.io` (and `www.simpleagents.io`), the canonical host configured via `routes` in `wrangler.jsonc` as a custom domain. **Business creation from the raw `*.workers.dev` URL will fail Turnstile verification by design** once the widget is enabled — always test the wizard against `simpleagents.io`, not the `workers.dev` origin.
 
 ---
 
@@ -163,7 +162,7 @@ Run these checks against the deployed URL after every deploy. All items should p
 - [ ] **`llms.txt` + `openapi.json` + curl REST flow** — run:
   ```bash
   SLUG=<your-slug>
-  BASE=https://<your-worker>.workers.dev
+  BASE=https://simpleagents.io
   curl $BASE/b/$SLUG/llms.txt          # should return agent-readable business description
   curl $BASE/api/b/$SLUG/openapi.json   # should return OpenAPI spec JSON
   curl "$BASE/api/b/$SLUG/availability?serviceId=<id>&from=$(date +%Y-%m-%d)&days=3"

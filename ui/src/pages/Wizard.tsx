@@ -4,9 +4,7 @@ import { TEMPLATES } from "../../../src/templates";
 import type { BusinessProfile } from "../../../src/types";
 import { api } from "../lib/api";
 import ProfileReview from "../components/ProfileReview";
-
-// Leave empty to skip Turnstile widget; server skips verification when secret is unset.
-const TURNSTILE_SITE_KEY = "";
+import TurnstileWidget, { type TurnstileHandle } from "../components/TurnstileWidget";
 
 type Path = "pick" | "chat" | "review";
 type ChatMsg = { role: "user" | "assistant"; content: string };
@@ -23,49 +21,59 @@ export default function Wizard() {
   const [error, setError] = useState("");
   const [chat, setChat] = useState<ChatMsg[]>([{ role: "assistant", content: "Tell me about your business — what do you do?" }]);
   const [chatInput, setChatInput] = useState("");
+  // undefined = /api/config hasn't resolved yet; null = Turnstile disabled;
+  // string = site key to render the widget with.
+  const [siteKey, setSiteKey] = useState<string | null | undefined>(undefined);
   const [turnstileToken, setTurnstileToken] = useState<string | undefined>(undefined);
+  // Set instead of provisioning immediately once Turnstile is enabled: the
+  // user must complete the widget and press Create in the confirm card.
+  const [pendingTemplate, setPendingTemplate] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const turnstileRef = useRef<HTMLDivElement>(null);
+  const turnstileHandleRef = useRef<TurnstileHandle>(null);
   const ranRef = useRef(false);
 
-  // Render the Turnstile widget only when a site key is configured; the
-  // server skips verification when TURNSTILE_SECRET is unset, so an empty
-  // key here keeps local dev fully functional.
   useEffect(() => {
-    if (!TURNSTILE_SITE_KEY || !turnstileRef.current) return;
-    const w = window as unknown as {
-      turnstile?: { render: (el: HTMLElement, opts: { sitekey: string; callback: (t: string) => void }) => void };
-      __onTurnstileLoad?: () => void;
-    };
-    const render = () => {
-      if (turnstileRef.current && w.turnstile) {
-        w.turnstile.render(turnstileRef.current, { sitekey: TURNSTILE_SITE_KEY, callback: setTurnstileToken });
-      }
-    };
-    if (w.turnstile) { render(); return; }
-    w.__onTurnstileLoad = render;
-    const script = document.createElement("script");
-    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__onTurnstileLoad";
-    script.async = true;
-    document.head.appendChild(script);
+    api<{ turnstileSiteKey: string | null }>("/api/config")
+      .then((c) => setSiteKey(c.turnstileSiteKey))
+      .catch(() => setSiteKey(null)); // fail open like the server does when unconfigured
   }, []);
 
-  const provisionTemplate = async (templateId: string) => {
-    setBusy(true); setError("");
-    try {
-      const { slug } = await api<{ slug: string }>("/api/wizard/template", { method: "POST", body: JSON.stringify({ templateId, turnstileToken }) });
-      nav(`/b/${slug}`);
-    } catch (e) { setError((e as Error).message); setBusy(false); }
+  const resetTurnstile = () => {
+    turnstileHandleRef.current?.reset();
+    setTurnstileToken(undefined);
   };
 
-  useEffect(() => {
-    const t = params.get("template");
-    if (t) {
-      if (ranRef.current) return;
-      ranRef.current = true;
-      void provisionTemplate(t);
+  const provisionTemplate = async (templateId: string, token?: string) => {
+    setBusy(true); setError("");
+    try {
+      const { slug } = await api<{ slug: string }>("/api/wizard/template", { method: "POST", body: JSON.stringify({ templateId, turnstileToken: token }) });
+      nav(`/b/${slug}`);
+    } catch (e) {
+      setError((e as Error).message); setBusy(false);
+      if (siteKey) resetTurnstile(); // tokens are single-use — let the user retry
     }
-  }, []);
+  };
+
+  const handleTemplateClick = (templateId: string) => {
+    if (siteKey) { setPendingTemplate(templateId); return; }
+    void provisionTemplate(templateId);
+  };
+
+  // Deep-link (?template=) auto-provisioning waits for /api/config to
+  // resolve so it knows whether to provision immediately (no Turnstile) or
+  // stage a confirm card (Turnstile enabled). The ranRef guard still applies
+  // once siteKey is known, so React StrictMode's double-invoke never
+  // provisions twice or sets pendingTemplate twice.
+  useEffect(() => {
+    if (siteKey === undefined) return;
+    const t = params.get("template");
+    if (!t) return;
+    if (ranRef.current) return;
+    ranRef.current = true;
+    if (siteKey) setPendingTemplate(t);
+    else void provisionTemplate(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteKey]);
 
   const uploadPdf = async (file: File) => {
     setBusy(true); setError("");
@@ -104,7 +112,20 @@ export default function Wizard() {
     try {
       const { slug } = await api<{ slug: string }>("/api/wizard/provision", { method: "POST", body: JSON.stringify({ profile: p, source: profileSource ?? undefined, turnstileToken }) });
       nav(`/b/${slug}`);
-    } catch (e) { setError((e as Error).message); setBusy(false); }
+    } catch (e) {
+      setError((e as Error).message); setBusy(false);
+      if (siteKey) resetTurnstile();
+    }
+  };
+
+  const pendingTemplateDef = pendingTemplate ? TEMPLATES.find((t) => t.id === pendingTemplate) : undefined;
+
+  const handleReviewConfirm = (p: BusinessProfile) => {
+    if (siteKey && !turnstileToken) {
+      setError("Please complete the verification widget above, then try again.");
+      return;
+    }
+    void provision(p);
   };
 
   return (
@@ -114,15 +135,35 @@ export default function Wizard() {
         <h1 className="mt-4 text-3xl font-bold">Create your demo business</h1>
         <p className="mt-2 text-slate-400">Free, no signup. It lives for 7 days, then vanishes.</p>
         {error && <p className="mt-4 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
-        {TURNSTILE_SITE_KEY && <div ref={turnstileRef} className="mt-4" />}
 
-        {path === "pick" && (
+        {path === "pick" && pendingTemplateDef && siteKey && (
+          <div className="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-6">
+            <h2 className="font-semibold">Create {pendingTemplateDef.label} demo business</h2>
+            <p className="mt-1 text-sm text-slate-400">Quick human check, then we'll spin it up.</p>
+            <div className="mt-4">
+              <TurnstileWidget ref={turnstileHandleRef} siteKey={siteKey} onToken={setTurnstileToken} />
+            </div>
+            <div className="mt-4 flex gap-2">
+              <button disabled={busy || !turnstileToken}
+                      onClick={() => void provisionTemplate(pendingTemplate!, turnstileToken)}
+                      className="rounded-xl bg-emerald-500 px-5 py-2 font-semibold text-slate-950 disabled:opacity-50">
+                {busy ? "Provisioning…" : `Create ${pendingTemplateDef.label} demo business`}
+              </button>
+              <button disabled={busy} onClick={() => { setPendingTemplate(null); setTurnstileToken(undefined); }}
+                      className="rounded-xl border border-slate-800 px-5 py-2 text-sm text-slate-400 hover:text-slate-200">
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {path === "pick" && !pendingTemplateDef && (
           <div className="mt-8 space-y-8">
             <div>
               <h2 className="font-semibold text-slate-300">Fastest: start from a template</h2>
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {TEMPLATES.map((t) => (
-                  <button key={t.id} disabled={busy} onClick={() => provisionTemplate(t.id)}
+                  <button key={t.id} disabled={busy} onClick={() => handleTemplateClick(t.id)}
                           className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-center hover:border-emerald-500/50 disabled:opacity-50">
                     <div className="text-2xl">{t.emoji}</div>
                     <div className="mt-1 text-xs">{t.label}</div>
@@ -166,7 +207,17 @@ export default function Wizard() {
         )}
 
         {path === "review" && profile && (
-          <div className="mt-8"><ProfileReview profile={profile} onConfirm={provision} busy={busy} /></div>
+          <div className="mt-8 space-y-4">
+            {siteKey && (
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                <p className="text-sm text-slate-400">Quick human check before we provision your business.</p>
+                <div className="mt-3">
+                  <TurnstileWidget ref={turnstileHandleRef} siteKey={siteKey} onToken={setTurnstileToken} />
+                </div>
+              </div>
+            )}
+            <ProfileReview profile={profile} onConfirm={handleReviewConfirm} busy={busy} />
+          </div>
         )}
       </div>
     </main>

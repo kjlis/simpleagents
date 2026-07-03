@@ -35,7 +35,12 @@
     "MODEL_EXTRACTION": "google/gemini-2.5-flash",
     "MODEL_WIZARD": "google/gemini-2.5-flash",
     "MODEL_AGENT": "anthropic/claude-sonnet-4.6",
-    "PUBLIC_ORIGIN": "https://simple-agents.k-6dd.workers.dev"
+    "PUBLIC_ORIGIN": "https://simpleagents.io",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAABnO_IrHfiOYpf2J"
   },
+  "routes": [
+    { "pattern": "simpleagents.io", "custom_domain": true },
+    { "pattern": "www.simpleagents.io", "custom_domain": true }
+  ],
   "observability": { "enabled": true }
 }

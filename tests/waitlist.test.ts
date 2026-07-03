@@ -1,4 +1,4 @@
-import { SELF } from "cloudflare:test";
+import { env, SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
 describe("waitlist + stats", () => {
@@ -23,5 +23,22 @@ describe("waitlist + stats", () => {
     const body = await res.json() as any;
     expect(typeof body.agentQueries).toBe("number");
     expect(typeof body.businessesCreated).toBe("number");
+  });
+  it("config returns null turnstileSiteKey when unset (test env override)", async () => {
+    const res = await SELF.fetch("https://example.com/api/config");
+    expect(res.status).toBe(200);
+    const body = await res.json() as any;
+    expect(body.turnstileSiteKey).toBeNull();
+  });
+  it("config returns the site key when configured", async () => {
+    const original = env.TURNSTILE_SITE_KEY;
+    env.TURNSTILE_SITE_KEY = "1x00000000000000000000AA";
+    try {
+      const res = await SELF.fetch("https://example.com/api/config");
+      const body = await res.json() as any;
+      expect(body.turnstileSiteKey).toBe("1x00000000000000000000AA");
+    } finally {
+      env.TURNSTILE_SITE_KEY = original;
+    }
   });
 });
