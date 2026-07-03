@@ -19,6 +19,13 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["BusinessAgent", "BusinessMcp"] }
   ],
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ],
   "d1_databases": [
     { "binding": "DB", "database_name": "simple-agents-db", "database_id": "placeholder-set-in-deploy-task" }
   ],

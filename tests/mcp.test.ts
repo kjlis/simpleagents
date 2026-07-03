@@ -1,6 +1,6 @@
 import { env, SELF } from "cloudflare:test";
 import { getAgentByName } from "agents";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { TEMPLATES } from "../src/templates";
 
 const SLUG = "mcp-test-biz";
@@ -59,6 +59,17 @@ describe("MCP endpoint", () => {
     const call = await parseMcpBody(callRes);
     const payload = JSON.parse(call.result.content[0].text);
     expect(payload.profile.name).toBe("Iron & Oak Barbers");
+
+    // Metrics: exactly ONE agent_query row for the whole round trip — the
+    // tools/call logs it; initialize/notifications/tools/list must not.
+    // The insert is a floating promise inside the DO, so poll briefly.
+    await vi.waitFor(async () => {
+      const { results } = await env.DB
+        .prepare("SELECT meta FROM events WHERE name = 'agent_query' AND slug = ?")
+        .bind(SLUG).all<{ meta: string }>();
+      expect(results).toHaveLength(1);
+      expect(JSON.parse(results[0].meta)).toEqual({ via: "mcp", tool: "get_business_info" });
+    });
   });
 
   it("tool call for expired business returns isError with friendly message", async () => {

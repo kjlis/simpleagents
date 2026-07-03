@@ -73,6 +73,22 @@ describe("embedded agent", () => {
     const afterSlots = (await stub.checkAvailability("haircut", today, 7, "embedded")).slots;
     expect(afterSlots.some((s: any) => s.start === target.start)).toBe(false);
     expect(info.queryCount).toBeGreaterThan(0);
+
+    // Metrics: each successful tool execution logged an agent_query row
+    // (via waitUntil), and the successful booking logged embedded_booking.
+    await vi.waitFor(async () => {
+      const { results } = await env.DB
+        .prepare("SELECT meta FROM events WHERE name = 'agent_query' AND slug = ?")
+        .bind(SLUG).all<{ meta: string }>();
+      const metas = results.map((r) => JSON.parse(r.meta));
+      expect(metas).toContainEqual({ via: "embedded", tool: "check_availability" });
+      expect(metas).toContainEqual({ via: "embedded", tool: "book_appointment" });
+
+      const bookings = await env.DB
+        .prepare("SELECT COUNT(*) AS n FROM events WHERE name = 'embedded_booking' AND slug = ?")
+        .bind(SLUG).first<{ n: number }>();
+      expect(bookings?.n).toBe(1);
+    });
   });
 
   it("rejects over-long conversations", async () => {

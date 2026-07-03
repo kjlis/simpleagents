@@ -30,11 +30,10 @@ export default {
     if (mcpMatch) {
       const slug = mcpMatch[1];
       // Props are delivered to the McpAgent instance via ctx.props.
+      // agent_query events are logged at the tool-call site inside
+      // BusinessMcp (per tool call, not per HTTP message — initialize and
+      // tools/list should not count as queries).
       (ctx as ExecutionContext & { props: { slug: string } }).props = { slug };
-      ctx.waitUntil(
-        env.DB.prepare("INSERT INTO events (name, slug, meta) VALUES ('agent_query', ?, ?)")
-          .bind(slug, JSON.stringify({ via: "mcp" })).run().then(() => undefined).catch(() => {}),
-      );
       const rewritten = new Request(new URL("/mcp", url.origin), request);
       return BusinessMcp.serve("/mcp", { binding: "BusinessMcp" }).fetch(rewritten, env, ctx);
     }

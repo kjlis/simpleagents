@@ -59,13 +59,17 @@ describe("wizard endpoints", () => {
     });
     expect(res.status).toBe(201);
     const { slug } = await res.json() as any;
-    expect(slug).toMatch(/^iron-oak-barbers-[a-z0-9]{4}$/);
+    expect(slug).toMatch(/^iron-oak-barbers-[a-z0-9]{8}$/);
 
     const info = await SELF.fetch(`https://example.com/api/b/${slug}/info`);
     expect(info.status).toBe(200);
 
     const row = await env.DB.prepare("SELECT * FROM businesses WHERE slug = ?").bind(slug).first();
     expect(row?.template).toBe("barber");
+
+    const evt = await env.DB.prepare("SELECT meta FROM events WHERE name = 'business_created' AND slug = ?")
+      .bind(slug).first<{ meta: string }>();
+    expect(JSON.parse(evt!.meta)).toEqual({ template: "barber", path: "template" });
   });
 
   it("unknown template → 404", async () => {

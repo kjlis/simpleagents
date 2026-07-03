@@ -16,20 +16,44 @@ export default function Wizard() {
   const [params] = useSearchParams();
   const [path, setPath] = useState<Path>("pick");
   const [profile, setProfile] = useState<BusinessProfile | null>(null);
+  // Which wizard path produced the reviewed profile — sent as `source` so the
+  // business_created event meta can distinguish pdf vs chat provisioning.
+  const [profileSource, setProfileSource] = useState<"pdf" | "chat" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [chat, setChat] = useState<ChatMsg[]>([{ role: "assistant", content: "Tell me about your business — what do you do?" }]);
   const [chatInput, setChatInput] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState<string | undefined>(undefined);
   const fileRef = useRef<HTMLInputElement>(null);
+  const turnstileRef = useRef<HTMLDivElement>(null);
   const ranRef = useRef(false);
 
-  // suppress unused-variable lint for the Turnstile constant (used when non-empty)
-  void TURNSTILE_SITE_KEY;
+  // Render the Turnstile widget only when a site key is configured; the
+  // server skips verification when TURNSTILE_SECRET is unset, so an empty
+  // key here keeps local dev fully functional.
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY || !turnstileRef.current) return;
+    const w = window as unknown as {
+      turnstile?: { render: (el: HTMLElement, opts: { sitekey: string; callback: (t: string) => void }) => void };
+      __onTurnstileLoad?: () => void;
+    };
+    const render = () => {
+      if (turnstileRef.current && w.turnstile) {
+        w.turnstile.render(turnstileRef.current, { sitekey: TURNSTILE_SITE_KEY, callback: setTurnstileToken });
+      }
+    };
+    if (w.turnstile) { render(); return; }
+    w.__onTurnstileLoad = render;
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__onTurnstileLoad";
+    script.async = true;
+    document.head.appendChild(script);
+  }, []);
 
   const provisionTemplate = async (templateId: string) => {
     setBusy(true); setError("");
     try {
-      const { slug } = await api<{ slug: string }>("/api/wizard/template", { method: "POST", body: JSON.stringify({ templateId }) });
+      const { slug } = await api<{ slug: string }>("/api/wizard/template", { method: "POST", body: JSON.stringify({ templateId, turnstileToken }) });
       nav(`/b/${slug}`);
     } catch (e) { setError((e as Error).message); setBusy(false); }
   };
@@ -51,7 +75,7 @@ export default function Wizard() {
       const res = await fetch("/api/wizard/pdf", { method: "POST", body: form });
       const body = await res.json() as { profile?: BusinessProfile; error?: string };
       if (!res.ok || !body.profile) throw new Error(body.error ?? "Extraction failed");
-      setProfile(body.profile); setPath("review");
+      setProfile(body.profile); setProfileSource("pdf"); setPath("review");
     } catch (e) { setError((e as Error).message); } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = ""; // allow re-selecting the same file
@@ -66,7 +90,7 @@ export default function Wizard() {
     try {
       const body = await api<{ message?: string; profile?: BusinessProfile }>("/api/wizard/chat",
         { method: "POST", body: JSON.stringify({ messages: next.slice(-15) }) });
-      if (body.profile) { setProfile(body.profile); setPath("review"); }
+      if (body.profile) { setProfile(body.profile); setProfileSource("chat"); setPath("review"); }
       else setChat([...next, { role: "assistant", content: body.message ?? "Tell me more." }]);
     } catch (e) {
       setError((e as Error).message);
@@ -78,7 +102,7 @@ export default function Wizard() {
   const provision = async (p: BusinessProfile) => {
     setBusy(true); setError("");
     try {
-      const { slug } = await api<{ slug: string }>("/api/wizard/provision", { method: "POST", body: JSON.stringify({ profile: p }) });
+      const { slug } = await api<{ slug: string }>("/api/wizard/provision", { method: "POST", body: JSON.stringify({ profile: p, source: profileSource ?? undefined, turnstileToken }) });
       nav(`/b/${slug}`);
     } catch (e) { setError((e as Error).message); setBusy(false); }
   };
@@ -90,6 +114,7 @@ export default function Wizard() {
         <h1 className="mt-4 text-3xl font-bold">Create your demo business</h1>
         <p className="mt-2 text-slate-400">Free, no signup. It lives for 7 days, then vanishes.</p>
         {error && <p className="mt-4 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
+        {TURNSTILE_SITE_KEY && <div ref={turnstileRef} className="mt-4" />}
 
         {path === "pick" && (
           <div className="mt-8 space-y-8">

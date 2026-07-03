@@ -14,11 +14,13 @@ export class BusinessMcp extends McpAgent<Env, unknown, Props> {
         // Props are set by the router on every /mcp/:slug request; a missing
         // slug falls through to executeTool's BUSINESS_NOT_FOUND path.
         const slug = this.props?.slug ?? "";
-        return {
-          content: [
-            { type: "text" as const, text: await executeTool(this.env, slug, name, args, "external") },
-          ],
-        };
+        const text = await executeTool(this.env, slug, name, args, "external");
+        // Metrics: one agent_query per successful tool call. ctx.waitUntil is
+        // not available inside a Durable Object, so this is a deliberate
+        // floating promise with a .catch — metrics are best-effort.
+        this.env.DB.prepare("INSERT INTO events (name, slug, meta) VALUES ('agent_query', ?, ?)")
+          .bind(slug, JSON.stringify({ via: "mcp", tool: name })).run().catch(() => {});
+        return { content: [{ type: "text" as const, text }] };
       } catch (e) {
         return { content: [{ type: "text" as const, text: mapDomainError(e).error }], isError: true };
       }
