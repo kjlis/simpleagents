@@ -7,8 +7,9 @@ waitlistApp.post("/waitlist", async (c) => {
   const parsed = z.object({ email: z.string().email().max(200), source: z.string().max(40).optional() })
     .safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) return c.json({ error: "Please enter a valid email." }, 422);
+  const email = parsed.data.email.trim().toLowerCase();
   await c.env.DB.prepare("INSERT INTO waitlist (email, source) VALUES (?, ?) ON CONFLICT(email) DO NOTHING")
-    .bind(parsed.data.email, parsed.data.source ?? null).run();
+    .bind(email, parsed.data.source ?? null).run();
   return c.json({ ok: true }, 201);
 });
 

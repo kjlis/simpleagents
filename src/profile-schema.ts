@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { BusinessProfile } from "./types";
 
-const hhmm = z.string().regex(/^\d{2}:\d{2}$/);
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const dayHours = z.object({ open: hhmm, close: hhmm })
   .refine((h) => h.open < h.close, "open must be before close")
   .nullable();

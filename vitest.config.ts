@@ -18,7 +18,7 @@ export default defineConfig(async () => {
       // We suppress only those three known messages; any other unhandled
       // rejection still fails the suite.
       onUnhandledError(error) {
-        const msg = String((error as Error).message ?? error);
+        const msg = String((error as { message?: string })?.message ?? error);
         const DOMAIN_ERRORS = ["BUSINESS_NOT_FOUND", "UNKNOWN_SERVICE", "SLOT_UNAVAILABLE"];
         if (DOMAIN_ERRORS.some((e) => msg.includes(e))) return false;
       },
