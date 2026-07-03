@@ -23,11 +23,13 @@ export default function AgentChat({ slug, services }: { slug: string; services: 
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const sendingRef = useRef(false);
   const sentCount = useRef(0);
   const push = (e: Entry) => setEntries((prev) => [...prev, e]);
 
   const send = async (text: string) => {
-    if (busy || !text.trim() || sentCount.current >= 6) return;
+    if (sendingRef.current || busy || !text.trim() || sentCount.current >= 6) return;
+    sendingRef.current = true;
     sentCount.current += 1;
     push({ kind: "user", text });
     setInput(""); setBusy(true);
@@ -49,7 +51,7 @@ export default function AgentChat({ slug, services }: { slug: string; services: 
       });
     } catch {
       push({ kind: "error", text: "The demo agent hit a snag — try again." });
-    } finally { setBusy(false); }
+    } finally { setBusy(false); sendingRef.current = false; }
   };
 
   const limitReached = sentCount.current >= 6;
