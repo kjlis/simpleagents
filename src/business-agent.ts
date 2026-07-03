@@ -8,6 +8,14 @@ type Source = "embedded" | "external";
 export class BusinessAgent extends Agent<Env, BusinessState | null> {
   initialState: BusinessState | null = null;
 
+  // Browser WebSocket clients (the dashboard UI) only *read* state. Marking
+  // every connection readonly makes the SDK reject client-sent
+  // `cf_agent_state` messages, so visitors can't overwrite bookings/profile.
+  // Server-side RPC methods (provision/book/...) are unaffected.
+  shouldConnectionBeReadonly(): boolean {
+    return true;
+  }
+
   async provision(profile: BusinessProfile): Promise<BusinessState> {
     const nowIso = new Date().toISOString().slice(0, 16);
     const today = nowIso.slice(0, 10);

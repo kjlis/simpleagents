@@ -37,9 +37,11 @@ export async function executeTool(
     case "list_services":
       return JSON.stringify({ services: await stub.listServices(source) });
     case "check_availability":
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(args.from))) throw new Error("INVALID_DATE");
       return JSON.stringify(await stub.checkAvailability(
         String(args.serviceId), String(args.from), Number(args.days ?? 3), source));
     case "book_appointment":
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(args.start))) throw new Error("INVALID_DATE");
       return JSON.stringify(await stub.book(
         String(args.serviceId), String(args.start), String(args.customerName), source));
     default:
@@ -52,5 +54,6 @@ export function mapDomainError(e: unknown): { status: number; error: string } {
   if (msg.includes("BUSINESS_NOT_FOUND")) return { status: 410, error: "This demo business expired. Create a new one at the homepage." };
   if (msg.includes("UNKNOWN_SERVICE")) return { status: 404, error: "Unknown service id. Call list_services first." };
   if (msg.includes("SLOT_UNAVAILABLE")) return { status: 409, error: "That slot is taken or invalid. Re-check availability." };
+  if (msg.includes("INVALID_DATE")) return { status: 400, error: "Invalid date format. Use YYYY-MM-DD for dates (e.g. 2026-07-10) and YYYY-MM-DDTHH:MM for slot starts (e.g. 2026-07-10T09:00)." };
   return { status: 500, error: "Internal error." };
 }

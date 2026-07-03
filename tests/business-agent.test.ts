@@ -1,5 +1,5 @@
 // tests/business-agent.test.ts
-import { env, runInDurableObject } from "cloudflare:test";
+import { env, runInDurableObject, SELF } from "cloudflare:test";
 import { getAgentByName } from "agents";
 import { beforeEach, describe, expect, it } from "vitest";
 import { TEMPLATES } from "../src/templates";
@@ -65,6 +65,34 @@ describe("BusinessAgent", () => {
     await stub.provision(profile);
     await stub.expire();
     await expect(stub.getInfo("external")).rejects.toThrow("BUSINESS_NOT_FOUND");
+  });
+
+  it("browser WebSocket connections are readonly: client setState is rejected", async () => {
+    const stub = await getAgentByName(env.BusinessAgent, slug);
+    await stub.provision(profile);
+
+    const res = await SELF.fetch(`https://example.com/agents/business-agent/${slug}`, {
+      headers: { Upgrade: "websocket" },
+    });
+    expect(res.status).toBe(101);
+    const ws = res.webSocket!;
+    ws.accept();
+
+    const stateError = new Promise<{ type: string; error: string }>((resolve) => {
+      ws.addEventListener("message", (e) => {
+        const msg = JSON.parse(e.data as string);
+        if (msg.type === "cf_agent_state_error") resolve(msg);
+      });
+    });
+    // A malicious client tries to wipe the business state over the socket.
+    ws.send(JSON.stringify({ type: "cf_agent_state", state: null }));
+    const err = await stateError;
+    expect(err.error).toBe("Connection is readonly");
+
+    // State survived: the business still answers.
+    const info = await stub.getInfo("external");
+    expect(info.profile.name).toBe(profile.name);
+    ws.close();
   });
 
   it("re-provisioning the same slug leaves exactly one pending expire schedule", async () => {

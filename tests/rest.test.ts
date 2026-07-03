@@ -56,6 +56,23 @@ describe("REST API", () => {
     expect(res.status).toBe(404);
   });
 
+  it("malformed from date → 400", async () => {
+    const res = await SELF.fetch(`https://example.com/api/b/${SLUG}/availability?serviceId=haircut&from=garbage`);
+    expect(res.status).toBe(400);
+    const body = await res.json() as any;
+    expect(body.error).toContain("YYYY-MM-DD");
+  });
+
+  it("malformed booking start → 400", async () => {
+    const res = await SELF.fetch(`https://example.com/api/b/${SLUG}/bookings`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ serviceId: "haircut", start: "tomorrow", customerName: "Rest Tester" }),
+    });
+    expect(res.status).toBe(400);
+    const body = await res.json() as any;
+    expect(body.error).toContain("YYYY-MM-DD");
+  });
+
   it("llms.txt renders services and endpoints", async () => {
     const res = await SELF.fetch(`https://example.com/b/${SLUG}/llms.txt`);
     expect(res.status).toBe(200);
