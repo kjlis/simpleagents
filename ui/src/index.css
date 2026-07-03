@@ -51,3 +51,48 @@ body {
     animation-play-state: paused !important;
   }
 }
+
+/* FullCalendar light theme — scoped to .sa-calendar (CalendarView.tsx). */
+.sa-calendar .fc {
+  --fc-border-color: var(--line);
+  --fc-page-bg-color: #ffffff;
+  --fc-neutral-bg-color: var(--surface);
+  --fc-today-bg-color: var(--surface);
+  --fc-button-bg-color: #ffffff;
+  --fc-button-border-color: var(--line);
+  --fc-button-text-color: var(--muted);
+  --fc-button-hover-bg-color: var(--surface);
+  --fc-button-hover-border-color: #a1a1aa;
+  --fc-button-active-bg-color: #09090b;
+  --fc-button-active-border-color: #09090b;
+  --fc-button-active-text-color: #ffffff;
+  --fc-now-indicator-color: #10b981;
+  color: var(--muted);
+  font-family: var(--font-sans);
+}
+.sa-calendar .fc-toolbar-title {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--fg);
+}
+.sa-calendar .fc-col-header-cell-cushion {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.sa-calendar .fc-timegrid-axis-cushion,
+.sa-calendar .fc-timegrid-slot-label-cushion {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: #a1a1aa;
+}
+.sa-calendar .fc-button {
+  text-transform: capitalize;
+  box-shadow: none !important;
+}
+.sa-calendar .fc-button:focus-visible {
+  outline: 2px solid #18181b;
+  outline-offset: 2px;
+}

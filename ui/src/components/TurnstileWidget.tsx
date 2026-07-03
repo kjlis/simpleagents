@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 
 type TurnstileApi = {
-  render: (el: HTMLElement, opts: { sitekey: string; callback: (token: string) => void }) => string;
+  render: (el: HTMLElement, opts: { sitekey: string; callback: (token: string) => void; theme?: "light" | "dark" | "auto" }) => string;
   reset: (widgetId?: string) => void;
 };
 
@@ -51,7 +51,7 @@ const TurnstileWidget = forwardRef<TurnstileHandle, { siteKey: string; onToken: 
       let cancelled = false;
       loadTurnstile().then((turnstile) => {
         if (cancelled || !elRef.current) return;
-        widgetId.current = turnstile.render(elRef.current, { sitekey: siteKey, callback: onToken });
+        widgetId.current = turnstile.render(elRef.current, { sitekey: siteKey, callback: onToken, theme: "light" });
       });
       return () => {
         cancelled = true;

@@ -12,6 +12,8 @@ import {
   Terminal,
   TypingAnimation,
 } from "../components/magicui/terminal";
+import Nav, { Wordmark } from "../components/Nav";
+import { focusRing, inkButton } from "../components/ui";
 
 const EVIDENCE = [
   {
@@ -45,13 +47,6 @@ const STEPS = [
     "An AI assistant checks your real availability and books a free slot in front of your eyes. Then try it with your own ChatGPT or Claude.",
   ],
 ];
-
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2 focus-visible:ring-offset-white";
-const inkButton = cn(
-  "inline-flex items-center justify-center rounded-[10px] bg-zinc-950 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-zinc-800",
-  focusRing,
-);
 
 function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -146,15 +141,6 @@ function BookingTrace() {
   );
 }
 
-const Wordmark = () => (
-  <span className="inline-flex items-center gap-1.5 font-semibold tracking-tight text-zinc-950">
-    <span className="text-[var(--agent)]" aria-hidden="true">
-      ▪
-    </span>
-    Simple Agents
-  </span>
-);
-
 export default function Landing() {
   const [stats, setStats] = useState<{
     agentQueries: number;
@@ -184,28 +170,20 @@ export default function Landing() {
 
   return (
     <main className="min-h-screen scroll-smooth bg-white text-zinc-950">
-      {/* Nav */}
-      <header className="sticky top-0 z-50 border-b border-[var(--line)] bg-white/80 backdrop-blur">
-        <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
-          <Link to="/" className={cn("rounded-[10px]", focusRing)}>
-            <Wordmark />
-          </Link>
-          <div className="flex items-center gap-5">
-            <a
-              href="/llms.txt"
-              className={cn(
-                "hidden font-mono text-xs text-zinc-500 transition-colors hover:text-zinc-900 sm:inline",
-                focusRing,
-              )}
-            >
-              For agents → /llms.txt
-            </a>
-            <a href="#waitlist" className={inkButton}>
-              Join waitlist
-            </a>
-          </div>
-        </nav>
-      </header>
+      <Nav>
+        <a
+          href="/llms.txt"
+          className={cn(
+            "hidden font-mono text-xs text-zinc-500 transition-colors hover:text-zinc-900 sm:inline",
+            focusRing,
+          )}
+        >
+          For agents → /llms.txt
+        </a>
+        <a href="#waitlist" className={inkButton}>
+          Join waitlist
+        </a>
+      </Nav>
 
       {/* Hero */}
       <section className="border-b border-[var(--line)]">

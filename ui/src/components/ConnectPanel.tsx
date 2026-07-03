@@ -1,13 +1,15 @@
 import { useState } from "react";
+import { cn } from "../lib/cn";
+import { cardClass, focusRing, outlineButton } from "./ui";
 
 function Copyable({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex items-center gap-2">
-      <span className="w-24 shrink-0 text-xs text-slate-500">{label}</span>
-      <code className="flex-1 overflow-x-auto rounded bg-slate-950 px-2 py-1 text-xs text-emerald-300">{value}</code>
+      <span className="w-24 shrink-0 text-xs text-zinc-500">{label}</span>
+      <code className="flex-1 overflow-x-auto rounded-[6px] bg-zinc-50 px-2 py-1 font-mono text-xs text-zinc-800">{value}</code>
       <button onClick={() => { void navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-              className="text-xs text-slate-400 hover:text-slate-200">{copied ? "✓" : "copy"}</button>
+              className={cn("text-xs transition-colors", copied ? "text-emerald-600" : "text-zinc-400 hover:text-zinc-900", focusRing)}>{copied ? "✓" : "copy"}</button>
     </div>
   );
 }
@@ -41,23 +43,27 @@ All times are business-local, format YYYY-MM-DDTHH:MM. Demo business — expires
   };
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-6">
-      <h2 className="text-lg font-bold">Connect your own AI agent</h2>
-      <p className="mt-1 text-sm text-slate-400">This is the real test — point your assistant at this business and ask it to book something.</p>
+    <div className={cn(cardClass, "p-6")}>
+      <h2 className="font-semibold text-zinc-950">Connect your own AI agent</h2>
+      <p className="mt-1 text-sm text-zinc-600">This is the real test — point your assistant at this business and ask it to book something.</p>
       <div className="mt-4 space-y-2">
         <Copyable label="MCP server" value={mcpUrl} />
         <Copyable label="REST API" value={restBase} />
         <Copyable label="llms.txt" value={`${origin}/b/${slug}/llms.txt`} />
       </div>
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex gap-4 border-b border-[var(--line)]">
         {(["claude", "chatgpt", "any"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)}
-                  className={`rounded-lg px-3 py-1 text-sm ${tab === t ? "bg-emerald-500/20 text-emerald-300" : "text-slate-400"}`}>
+                  className={cn(
+                    "-mb-px border-b-2 px-1 pb-2 text-sm transition-colors",
+                    tab === t ? "border-zinc-950 text-zinc-950 font-medium" : "border-transparent text-zinc-500 hover:text-zinc-800",
+                    focusRing,
+                  )}>
             {t === "claude" ? "Claude" : t === "chatgpt" ? "ChatGPT" : "Any agent"}
           </button>
         ))}
       </div>
-      <div className="mt-3 rounded-lg bg-slate-950 p-4 text-sm text-slate-300">
+      <div className="mt-3 rounded-[10px] bg-[var(--surface)] p-4 text-sm text-zinc-700">
         {tab === "claude" && (
           <ol className="list-decimal space-y-1 pl-5">
             <li>Open Claude → Settings → Connectors → <b>Add custom connector</b></li>
@@ -75,11 +81,11 @@ All times are business-local, format YYYY-MM-DDTHH:MM. Demo business — expires
         {tab === "any" && (
           <p>
             Give your agent the <b>skill file</b> below, or just the llms.txt URL — it documents the REST API and booking flow.{" "}
-            Agents can also discover other businesses on the platform via the MCP server at <code>{origin}/mcp</code>.
+            Agents can also discover other businesses on the platform via the MCP server at <code className="font-mono">{origin}/mcp</code>.
           </p>
         )}
       </div>
-      <button onClick={download} className="mt-4 rounded-xl border border-emerald-500/40 px-4 py-2 text-sm text-emerald-300 hover:bg-emerald-500/10">
+      <button onClick={download} className={cn(outlineButton, "mt-4 w-full py-2 text-sm")}>
         ⬇ Download agent skill file
       </button>
     </div>

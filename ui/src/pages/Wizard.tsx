@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { TEMPLATES } from "../../../src/templates";
 import type { BusinessProfile } from "../../../src/types";
 import { api } from "../lib/api";
+import { cn } from "../lib/cn";
+import Nav from "../components/Nav";
 import ProfileReview from "../components/ProfileReview";
 import TurnstileWidget, { type TurnstileHandle } from "../components/TurnstileWidget";
+import { cardClass, focusRing, inkButton, inputClass } from "../components/ui";
 
 type Path = "pick" | "chat" | "review";
 type ChatMsg = { role: "user" | "assistant"; content: string };
@@ -129,28 +132,30 @@ export default function Wizard() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-12 text-slate-100">
-      <div className="mx-auto max-w-3xl">
-        <Link to="/" className="text-sm text-slate-500 hover:text-slate-300">← Simple Agents</Link>
-        <h1 className="mt-4 text-3xl font-bold">Create your demo business</h1>
-        <p className="mt-2 text-slate-400">Free, no signup. It lives for 7 days, then vanishes.</p>
-        {error && <p className="mt-4 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">{error}</p>}
+    <main className="min-h-screen bg-white text-zinc-950">
+      <Nav />
+      <div className="mx-auto max-w-3xl px-6 py-12">
+        <h1 className="text-3xl font-semibold tracking-[-0.03em]">Create your demo business</h1>
+        <p className="mt-2 text-zinc-600">Free, no signup. It lives for 7 days, then vanishes.</p>
+        {error && (
+          <p className="mt-4 rounded-[10px] border border-red-200 bg-red-50 p-3 text-sm text-red-600">{error}</p>
+        )}
 
         {path === "pick" && pendingTemplateDef && siteKey && (
-          <div className="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-6">
-            <h2 className="font-semibold">Create {pendingTemplateDef.label} demo business</h2>
-            <p className="mt-1 text-sm text-slate-400">Quick human check, then we'll spin it up.</p>
-            <div className="mt-4">
+          <div className={cn(cardClass, "mt-8 bg-[var(--surface)] p-6")}>
+            <h2 className="font-medium text-zinc-900">Create {pendingTemplateDef.label} demo business</h2>
+            <p className="mt-1 text-sm text-zinc-600">Quick human check, then we'll spin it up.</p>
+            <div className="mt-4 flex justify-center">
               <TurnstileWidget ref={turnstileHandleRef} siteKey={siteKey} onToken={setTurnstileToken} />
             </div>
             <div className="mt-4 flex gap-2">
               <button disabled={busy || !turnstileToken}
                       onClick={() => void provisionTemplate(pendingTemplate!, turnstileToken)}
-                      className="rounded-xl bg-emerald-500 px-5 py-2 font-semibold text-slate-950 disabled:opacity-50">
+                      className={inkButton}>
                 {busy ? "Provisioning…" : `Create ${pendingTemplateDef.label} demo business`}
               </button>
               <button disabled={busy} onClick={() => { setPendingTemplate(null); setTurnstileToken(undefined); }}
-                      className="rounded-xl border border-slate-800 px-5 py-2 text-sm text-slate-400 hover:text-slate-200">
+                      className={cn("rounded-[10px] px-5 py-3 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900", focusRing)}>
                 Cancel
               </button>
             </div>
@@ -160,48 +165,51 @@ export default function Wizard() {
         {path === "pick" && !pendingTemplateDef && (
           <div className="mt-8 space-y-8">
             <div>
-              <h2 className="font-semibold text-slate-300">Fastest: start from a template</h2>
+              <h2 className="font-medium text-zinc-900">Fastest: start from a template</h2>
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {TEMPLATES.map((t) => (
                   <button key={t.id} disabled={busy} onClick={() => handleTemplateClick(t.id)}
-                          className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-center hover:border-emerald-500/50 disabled:opacity-50">
+                          className={cn(cardClass, "p-4 text-center transition-colors hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50", focusRing)}>
                     <div className="text-2xl">{t.emoji}</div>
-                    <div className="mt-1 text-xs">{t.label}</div>
+                    <div className="mt-1 text-xs text-zinc-600">{t.label}</div>
                   </button>
                 ))}
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <button onClick={() => fileRef.current?.click()} disabled={busy}
-                      className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-left hover:border-emerald-500/50 disabled:opacity-50">
-                <h2 className="font-semibold">📄 Upload your price list (PDF)</h2>
-                <p className="mt-1 text-sm text-slate-400">{busy ? "Reading your PDF…" : "We'll turn it into a bookable service catalog."}</p>
+                      className={cn(cardClass, "p-6 text-left transition-colors hover:border-zinc-400 hover:bg-zinc-50 disabled:opacity-50", focusRing)}>
+                <h2 className="font-medium text-zinc-900">📄 Upload your price list (PDF)</h2>
+                <p className="mt-1 text-sm text-zinc-600">{busy ? "Reading your PDF…" : "We'll turn it into a bookable service catalog."}</p>
               </button>
               <input ref={fileRef} type="file" accept="application/pdf" className="hidden"
                      onChange={(e) => e.target.files?.[0] && uploadPdf(e.target.files[0])} />
               <button onClick={() => setPath("chat")} disabled={busy}
-                      className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-left hover:border-emerald-500/50">
-                <h2 className="font-semibold">💬 Describe it in chat</h2>
-                <p className="mt-1 text-sm text-slate-400">Answer a few questions, we'll do the rest.</p>
+                      className={cn(cardClass, "p-6 text-left transition-colors hover:border-zinc-400 hover:bg-zinc-50", focusRing)}>
+                <h2 className="font-medium text-zinc-900">💬 Describe it in chat</h2>
+                <p className="mt-1 text-sm text-zinc-600">Answer a few questions, we'll do the rest.</p>
               </button>
             </div>
           </div>
         )}
 
         {path === "chat" && (
-          <div className="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-4">
+          <div className={cn(cardClass, "mt-8 p-4")}>
             <div className="max-h-96 space-y-3 overflow-y-auto">
               {chat.map((m, i) => (
                 <p key={i} className={m.role === "user" ? "text-right" : ""}>
-                  <span className={`inline-block max-w-[85%] rounded-xl px-4 py-2 text-sm ${m.role === "user" ? "bg-emerald-500/20" : "bg-slate-800"}`}>{m.content}</span>
+                  <span className={cn(
+                    "inline-block max-w-[85%] rounded-[10px] px-4 py-2 text-sm",
+                    m.role === "user" ? "bg-zinc-950 text-white" : "bg-zinc-100 text-zinc-900",
+                  )}>{m.content}</span>
                 </p>
               ))}
-              {busy && <p className="text-sm text-slate-500">Thinking…</p>}
+              {busy && <p className="text-sm text-zinc-500">Thinking…</p>}
             </div>
             <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); void sendChat(); }}>
               <input value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder="e.g. I run a small nail studio…"
-                     className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-sm" />
-              <button disabled={busy} className="rounded-xl bg-emerald-500 px-5 py-2 font-semibold text-slate-950 disabled:opacity-50">Send</button>
+                     className={cn(inputClass, "flex-1 py-2")} />
+              <button disabled={busy} className={inkButton}>Send</button>
             </form>
           </div>
         )}
@@ -209,9 +217,9 @@ export default function Wizard() {
         {path === "review" && profile && (
           <div className="mt-8 space-y-4">
             {siteKey && (
-              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                <p className="text-sm text-slate-400">Quick human check before we provision your business.</p>
-                <div className="mt-3">
+              <div className={cn(cardClass, "p-4")}>
+                <p className="text-sm text-zinc-600">Quick human check before we provision your business.</p>
+                <div className="mt-3 flex justify-center">
                   <TurnstileWidget ref={turnstileHandleRef} siteKey={siteKey} onToken={setTurnstileToken} />
                 </div>
               </div>

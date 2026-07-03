@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import type { Service } from "../../../src/types";
 import { readSse } from "../lib/api";
+import { cn } from "../lib/cn";
+import { cardClass, focusRing, inkButton, inputClass } from "./ui";
 
 type Entry =
   | { kind: "user" | "assistant"; text: string }
@@ -57,38 +59,41 @@ export default function AgentChat({ slug, services }: { slug: string; services: 
   const limitReached = sentCount.current >= 6;
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-      <h2 className="font-bold">🤖 Watch an agent book this business</h2>
-      <p className="mt-1 text-xs text-slate-500">A live AI assistant using this business's real MCP tools.</p>
+    <div className={cn(cardClass, "p-4")}>
+      <h2 className="flex items-center gap-1.5 font-medium text-zinc-900">
+        <span className="text-emerald-600" aria-hidden="true">▪</span>
+        Watch an agent book this business
+      </h2>
+      <p className="mt-1 text-xs text-zinc-500">A live AI assistant using this business's real MCP tools.</p>
       <div className="mt-3 max-h-80 space-y-2 overflow-y-auto text-sm">
         {entries.map((e, i) => {
-          if (e.kind === "user") return <p key={i} className="text-right"><span className="inline-block rounded-xl bg-emerald-500/20 px-3 py-1.5">{e.text}</span></p>;
-          if (e.kind === "assistant") return <p key={i}><span className="inline-block rounded-xl bg-slate-800 px-3 py-1.5">{e.text}</span></p>;
+          if (e.kind === "user") return <p key={i} className="text-right"><span className="inline-block rounded-[10px] bg-zinc-950 px-3 py-1.5 text-white">{e.text}</span></p>;
+          if (e.kind === "assistant") return <p key={i}><span className="inline-block rounded-[10px] bg-zinc-100 px-3 py-1.5 text-zinc-900">{e.text}</span></p>;
           if (e.kind === "tool_call") return (
-            <p key={i} className="font-mono text-xs text-amber-400">⚙ {e.tool} {JSON.stringify(e.args)}</p>);
+            <p key={i} className="font-mono text-xs text-zinc-500">⚙ {e.tool} {JSON.stringify(e.args)}</p>);
           if (e.kind === "tool_result") return (
-            <p key={i} className={`font-mono text-xs ${e.ok ? "text-emerald-400" : "text-red-400"}`}>{e.ok ? "✓" : "✗"} {summarize(e.tool, e.summary)}</p>);
-          return <p key={i} className="text-xs text-red-400">{e.text}</p>;
+            <p key={i} className={cn("font-mono text-xs", e.ok ? "text-emerald-600" : "text-red-600")}>{e.ok ? "✓" : "✗"} {summarize(e.tool, e.summary)}</p>);
+          return <p key={i} className="text-xs text-red-600">{e.text}</p>;
         })}
-        {busy && <p className="animate-pulse text-xs text-slate-500">agent is working…</p>}
+        {busy && <p className="animate-pulse text-xs text-zinc-400">agent is working…</p>}
       </div>
       {entries.length === 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {services.slice(0, 3).map((s) => (
             <button key={s.id} onClick={() => void send(`Book me a ${s.name.toLowerCase()} tomorrow`)}
-                    className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:border-emerald-500/50">
+                    className={cn("rounded-full border border-[var(--line)] px-3 py-1 font-mono text-xs text-zinc-600 transition-colors hover:border-zinc-400", focusRing)}>
               Book me a {s.name.toLowerCase()} tomorrow
             </button>
           ))}
         </div>
       )}
       {limitReached ? (
-        <p className="mt-3 text-xs text-amber-400">Demo limit reached — connect your own agent below.</p>
+        <p className="mt-3 text-xs text-zinc-500">Demo limit reached — connect your own agent below.</p>
       ) : (
         <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void send(input); }}>
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask the agent to book something…"
-                 className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
-          <button disabled={busy} className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">Send</button>
+                 className={cn(inputClass, "flex-1 py-2")} />
+          <button disabled={busy} className={cn(inkButton, "px-4 py-2 text-sm")}>Send</button>
         </form>
       )}
     </div>

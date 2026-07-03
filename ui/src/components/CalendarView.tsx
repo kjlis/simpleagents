@@ -1,6 +1,8 @@
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import type { AgentActivityEvent, BusinessState } from "../../../src/types";
+import { cn } from "../lib/cn";
+import { cardClass } from "./ui";
 
 const DAY_INDEX: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
 
@@ -15,22 +17,24 @@ export default function CalendarView({ state, activity }: { state: BusinessState
     ...state.bookings.map((b) => ({
       id: b.id, title: b.seeded ? b.serviceName : `★ ${b.serviceName} — ${b.customerName}`,
       start: b.start, end: b.end,
-      backgroundColor: b.seeded ? "#334155" : "#10b981",
-      borderColor: b.seeded ? "#475569" : "#34d399",
-      textColor: b.seeded ? "#cbd5e1" : "#022c22",
+      backgroundColor: b.seeded ? "#e4e4e7" : "#10b981",
+      borderColor: b.seeded ? "#d4d4d8" : "#059669",
+      textColor: b.seeded ? "#52525b" : "#ffffff",
     })),
     ...(activity?.range ? [{
       id: "agent-activity", start: activity.range.start, end: activity.range.end,
       display: "background" as const,
-      backgroundColor: activity.tool === "book_appointment" ? "#10b98166" : "#f59e0b44",
+      // amber-200/50 while checking, emerald-200/60 while booking — the
+      // transient "checking" flash stays amber; a real booking flashes emerald.
+      backgroundColor: activity.tool === "book_appointment" ? "#a7f3d099" : "#fde68a80",
     }] : []),
   ];
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 [&_.fc]:text-slate-300 [&_.fc-scrollgrid]:border-slate-800">
+    <div className={cn(cardClass, "sa-calendar p-4")}>
       {activity && (
-        <p className="mb-2 animate-pulse text-sm text-amber-400">
-          🤖 Agent activity: {activity.tool.replaceAll("_", " ")} ({activity.source})
+        <p className="mb-2 animate-pulse rounded-[10px] border border-amber-200 bg-amber-50 px-3 py-2 font-mono text-sm text-amber-700">
+          agent activity: {activity.tool.replaceAll("_", " ")} ({activity.source})
         </p>
       )}
       <FullCalendar
