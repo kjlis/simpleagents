@@ -19,7 +19,7 @@ export default function ProfileReview({ profile: initial, onConfirm, busy }:
           {profile.services.map((s, i) => (
             <tr key={s.id}>
               <td><input value={s.name} onChange={(e) => setService(i, { name: e.target.value })} className="w-full bg-transparent py-1" /></td>
-              <td><input type="number" value={s.durationMinutes} onChange={(e) => setService(i, { durationMinutes: Number(e.target.value) })} className="w-20 bg-transparent py-1" /></td>
+              <td><input type="number" value={s.durationMinutes} onChange={(e) => { const v = parseInt(e.target.value, 10); setService(i, { durationMinutes: Number.isInteger(v) && v > 0 ? v : s.durationMinutes }); }} className="w-20 bg-transparent py-1" /></td>
               <td><input value={s.price} onChange={(e) => setService(i, { price: e.target.value })} className="w-24 bg-transparent py-1" /></td>
               <td>{profile.services.length > 1 && (
                 <button onClick={() => setProfile((p) => ({ ...p, services: p.services.filter((_, j) => j !== i) }))}

@@ -8,7 +8,7 @@ import ProfileReview from "../components/ProfileReview";
 // Leave empty to skip Turnstile widget; server skips verification when secret is unset.
 const TURNSTILE_SITE_KEY = "";
 
-type Path = "pick" | "pdf" | "chat" | "review";
+type Path = "pick" | "chat" | "review";
 type ChatMsg = { role: "user" | "assistant"; content: string };
 
 export default function Wizard() {
@@ -21,6 +21,7 @@ export default function Wizard() {
   const [chat, setChat] = useState<ChatMsg[]>([{ role: "assistant", content: "Tell me about your business — what do you do?" }]);
   const [chatInput, setChatInput] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const ranRef = useRef(false);
 
   // suppress unused-variable lint for the Turnstile constant (used when non-empty)
   void TURNSTILE_SITE_KEY;
@@ -35,7 +36,11 @@ export default function Wizard() {
 
   useEffect(() => {
     const t = params.get("template");
-    if (t) void provisionTemplate(t);
+    if (t) {
+      if (ranRef.current) return;
+      ranRef.current = true;
+      void provisionTemplate(t);
+    }
   }, []);
 
   const uploadPdf = async (file: File) => {
@@ -47,11 +52,15 @@ export default function Wizard() {
       const body = await res.json() as { profile?: BusinessProfile; error?: string };
       if (!res.ok || !body.profile) throw new Error(body.error ?? "Extraction failed");
       setProfile(body.profile); setPath("review");
-    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    } catch (e) { setError((e as Error).message); } finally {
+      setBusy(false);
+      if (fileRef.current) fileRef.current.value = ""; // allow re-selecting the same file
+    }
   };
 
   const sendChat = async () => {
     if (!chatInput.trim() || busy) return;
+    const inputSnapshot = chatInput;
     const next: ChatMsg[] = [...chat, { role: "user", content: chatInput.trim() }];
     setChat(next); setChatInput(""); setBusy(true); setError("");
     try {
@@ -59,7 +68,11 @@ export default function Wizard() {
         { method: "POST", body: JSON.stringify({ messages: next.slice(-15) }) });
       if (body.profile) { setProfile(body.profile); setPath("review"); }
       else setChat([...next, { role: "assistant", content: body.message ?? "Tell me more." }]);
-    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    } catch (e) {
+      setError((e as Error).message);
+      setChat(chat); // roll back to pre-send thread
+      setChatInput(inputSnapshot);
+    } finally { setBusy(false); }
   };
 
   const provision = async (p: BusinessProfile) => {
