@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAgent } from "agents/react";
 import type { AgentActivityEvent, BusinessState } from "../../../src/types";
+import AgentChat from "../components/AgentChat";
 import CalendarView from "../components/CalendarView";
 import ConnectPanel from "../components/ConnectPanel";
 
@@ -75,7 +76,7 @@ export default function Business() {
             )}
           </div>
           <div className="space-y-6">
-            <div id="agent-chat" />
+            <AgentChat slug={slug!} services={state.profile.services} />
             <ConnectPanel slug={slug!} />
           </div>
         </div>
