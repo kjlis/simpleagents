@@ -8,16 +8,18 @@
     "directory": "./dist/client",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/mcp/*", "/agents/*", "/b/*/llms.txt", "/health"]
+    "run_worker_first": ["/api/*", "/mcp", "/mcp/*", "/agents/*", "/b/*/llms.txt", "/llms.txt", "/health"]
   },
   "durable_objects": {
     "bindings": [
       { "name": "BusinessAgent", "class_name": "BusinessAgent" },
-      { "name": "BusinessMcp", "class_name": "BusinessMcp" }
+      { "name": "BusinessMcp", "class_name": "BusinessMcp" },
+      { "name": "PlatformMcp", "class_name": "PlatformMcp" }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["BusinessAgent", "BusinessMcp"] }
+    { "tag": "v1", "new_sqlite_classes": ["BusinessAgent", "BusinessMcp"] },
+    { "tag": "v2", "new_sqlite_classes": ["PlatformMcp"] }
   ],
   "ratelimits": [
     {
@@ -32,7 +34,8 @@
   "vars": {
     "MODEL_EXTRACTION": "google/gemini-2.5-flash",
     "MODEL_WIZARD": "google/gemini-2.5-flash",
-    "MODEL_AGENT": "anthropic/claude-sonnet-4.6"
+    "MODEL_AGENT": "anthropic/claude-sonnet-4.6",
+    "PUBLIC_ORIGIN": "https://simple-agents.k-6dd.workers.dev"
   },
   "observability": { "enabled": true }
 }

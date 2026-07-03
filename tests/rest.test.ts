@@ -80,6 +80,7 @@ describe("REST API", () => {
     expect(text).toContain("Iron & Oak Barbers");
     expect(text).toContain(`/mcp/${SLUG}`);
     expect(text).toContain("book_appointment");
+    expect(text).toContain("Discover more agent-ready businesses: https://example.com/llms.txt");
   });
 
   it("openapi.json is valid-ish", async () => {

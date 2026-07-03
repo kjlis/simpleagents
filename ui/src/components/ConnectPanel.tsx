@@ -73,7 +73,10 @@ All times are business-local, format YYYY-MM-DDTHH:MM. Demo business — expires
           </ol>
         )}
         {tab === "any" && (
-          <p>Give your agent the <b>skill file</b> below, or just the llms.txt URL — it documents the REST API and booking flow.</p>
+          <p>
+            Give your agent the <b>skill file</b> below, or just the llms.txt URL — it documents the REST API and booking flow.{" "}
+            Agents can also discover other businesses on the platform via the MCP server at <code>{origin}/mcp</code>.
+          </p>
         )}
       </div>
       <button onClick={download} className="mt-4 rounded-xl border border-emerald-500/40 px-4 py-2 text-sm text-emerald-300 hover:bg-emerald-500/10">

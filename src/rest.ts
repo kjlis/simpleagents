@@ -83,6 +83,6 @@ ${hours}
 - REST API: ${origin}/api/b/${slug} — OpenAPI spec at ${origin}/api/b/${slug}/openapi.json
   GET /availability?serviceId=&from=YYYY-MM-DD&days=3 then POST /bookings {serviceId, start, customerName}
 
-Demo business — expires ${info.expiresAt}. Powered by Simple Agents (${origin}).
+Demo business — expires ${info.expiresAt}. Powered by Simple Agents (${origin}). Discover more agent-ready businesses: ${origin}/llms.txt
 `;
 }
