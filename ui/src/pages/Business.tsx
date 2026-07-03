@@ -61,7 +61,7 @@ export default function Business() {
           </div>
         </header>
         <p className="mt-2 text-xs text-zinc-500">
-          Demo business — expires {state.expiresAt.slice(0, 10)}. Zinc blocks are sample bookings we seeded; emerald ones are real agent bookings.
+          Demo business — expires {state.expiresAt.slice(0, 10)}. Gray blocks are sample bookings we added; green ones are real agent bookings.
         </p>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-3">

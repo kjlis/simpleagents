@@ -40,6 +40,7 @@ export default function CalendarView({ state, activity }: { state: BusinessState
       <FullCalendar
         plugins={[timeGridPlugin]}
         initialView="timeGridWeek"
+        firstDay={new Date().getDay()}
         headerToolbar={{ left: "title", center: "", right: "timeGridWeek,timeGridDay" }}
         businessHours={hours}
         slotMinTime={opens}
