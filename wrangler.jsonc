@@ -27,7 +27,7 @@
     }
   ],
   "d1_databases": [
-    { "binding": "DB", "database_name": "simple-agents-db", "database_id": "placeholder-set-in-deploy-task" }
+    { "binding": "DB", "database_name": "simple-agents-db", "database_id": "5a439472-7fb7-4fa8-a682-d4f57fe1f765" }
   ],
   "vars": {
     "MODEL_EXTRACTION": "google/gemini-2.5-flash",
