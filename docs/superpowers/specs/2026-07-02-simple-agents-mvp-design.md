@@ -147,7 +147,39 @@ without being handed a slug:
 Discovery flow for agents: platform MCP or /api/businesses → pick a business →
 connect to its per-business endpoints → book.
 
-### 7. FOMO dashboard
+### 7. Concurrent resources (added 2026-07-04)
+
+Businesses can host multiple bookings at the same time via **resources**:
+tables at a restaurant (with seat capacity), barbers at a barbershop, courts
+at a tennis club (with attributes like surface and indoor/outdoor).
+
+- **Model:** `Resource { id, name, capacity?, attributes? }`;
+  `BusinessProfile.resources: Resource[]` (min 1); `Service.resourceIds?`
+  restricts which resources a service can use (default: all);
+  `Booking.resourceId` + optional `partySize`.
+- **Availability:** a slot is free when at least one eligible resource is
+  unbooked for the window; `check_availability` accepts optional `partySize`
+  (capacity filter) and returns `freeResources` per slot. `book_appointment`
+  accepts optional `resourceId` (preference) and `partySize`; auto-assigns
+  the first free eligible resource otherwise and returns the assignment.
+- **Seeding:** sample bookings spread across resources; the fully-booked
+  afternoon stretch blocks ALL resources in that window.
+- **Legacy:** profiles provisioned before this change are defaulted to a
+  single "Main" resource on read (no data migration needed; demo data is
+  ephemeral).
+- **Templates:** all 12 templates define realistic resources (e.g. tennis:
+  4 tennis courts with surface + indoor/outdoor attributes and 2 padel
+  courts; restaurant: 5 tables with capacities 2/2/4/4/6 and services
+  reshaped to a party-size reservation model; barber: 3 named barbers).
+- **Calendar UI:** FullCalendar's resource-lane view is premium (non-MIT),
+  so the business page uses a custom **DayLanes** component: a 7-day
+  selector row on top, then vertical lanes per resource (lane header: name
+  + attribute/capacity chips) over a shared time axis. Clicking a booking
+  opens a details popover (service, time, resource, customer, party size);
+  agent-activity flashes span the affected lanes. Grid scrolls horizontally
+  inside its own container on small screens.
+
+### 8. FOMO dashboard
 
 Business page shows "Your business has been queried by agents N times." Every
 MCP/API hit increments the counter. Retention hook + evidence engine for the
